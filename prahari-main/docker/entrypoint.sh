@@ -9,9 +9,19 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# Optional: Run migration in staging/production automatically
-if [ "$RUN_MIGRATIONS" = "true" ]; then
-    php artisan migrate --force
+# Run database migrations automatically on startup.
+# Set RUN_MIGRATIONS=false to skip (e.g. if migrating manually).
+if [ "$RUN_MIGRATIONS" != "false" ]; then
+    # Retry a few times in case the database is not reachable yet at boot.
+    i=1
+    while [ "$i" -le 5 ]; do
+        if php artisan migrate --force; then
+            break
+        fi
+        echo "migrate attempt $i failed, retrying in 5s..."
+        i=$((i + 1))
+        sleep 5
+    done
 fi
 
 # Start PHP-FPM in the background
